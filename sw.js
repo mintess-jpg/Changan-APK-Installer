@@ -5,7 +5,13 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches.keys().then((ks) => {
+      const currentCache = ks.find((k) => k.startsWith('apk-installer'));
+      const oldCaches = ks.filter((k) => k.startsWith('apk-installer') && k !== currentCache);
+      return Promise.all(oldCaches.map((k) => caches.delete(k)));
+    }).then(() => self.clients.claim())
+  );
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
